@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DART 사업보고서 다운로더</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  background: #f4f6fb;
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 2rem 1rem 4rem;
+  color: #1a1a2e;
+}
+
+.container { width: 100%; max-width: 640px; }
+
+.header { text-align: center; margin-bottom: 1.75rem; }
+.header .logo {
+  display: inline-flex; align-items: center; gap: 10px; margin-bottom: 0.6rem;
+}
+.header .logo svg { width: 38px; height: 38px; }
+.header h1 { font-size: 1.6rem; font-weight: 700; color: #0d1b6e; letter-spacing: -0.5px; }
+.header p { font-size: 0.85rem; color: #777; margin-top: 0.2rem; }
+
+.card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 1.6rem 1.75rem;
+  box-shadow: 0 2px 20px rgba(0,0,0,0.07);
+  margin-bottom: 1.1rem;
+}
+
+.section-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #0d1b6e;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1.5px solid #e8ecf8;
+}
+
+label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #444;
+  margin-bottom: 0.4rem;
+}
+
+input[type="text"], select {
+  width: 100%;
+  padding: 0.65rem 0.9rem;
+  border: 1.5px solid #dde3f5;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  color: #1a1a2e;
+  background: #f9faff;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  outline: none;
+  font-family: inherit;
+}
+input:focus, select:focus {
+  border-color: #3b5bdb;
+  box-shadow: 0 0 0 3px rgba(59,91,219,0.12);
+  background: #fff;
+}
+
+.field { margin-bottom: 1rem; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+
+.btn-primary {
+  width: 100%;
+  padding: 0.8rem;
+  background: #0d1b6e;
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: inherit;
+  margin-top: 0.5rem;
+}
+.btn-primary:hover:not(:disabled) { background: #1a2f8f; }
+.btn-primary:active:not(:disabled) { transform: scale(0.99); }
+.btn-primary:disabled { background: #b0b9d8; cursor: not-allowed; }
+
+.btn-download {
+  width: 100%;
+  padding: 0.85rem;
+  background: linear-gradient(135deg, #2563eb, #0d1b6e);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.1s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: inherit;
+  margin-top: 1rem;
+}
+.btn-download:hover:not(:disabled) { opacity: 0.88; }
+.btn-download:active:not(:disabled) { transform: scale(0.99); }
+.btn-download:disabled { background: #b0b9d8; cursor: not-allowed; }
+
+/* Status bar */
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  margin-top: 0.75rem;
+}
+.status-bar.info    { background: #eef1ff; color: #3b5bdb; }
+.status-bar.success { background: #edfcf2; color: #1a7f4c; }
+.status-bar.error   { background: #fff0f0; color: #c0392b; }
+.status-bar.loading { background: #fffbe6; color: #b77c00; }
+.status-bar.warn    { background: #fff8e6; color: #b86e00; }
+
+/* API status badges */
+.api-status { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0.3rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.badge.ok  { background: #edfcf2; color: #1a7f4c; }
+.badge.err { background: #fff0f0; color: #c0392b; }
+
+/* Progress steps */
+.progress-steps {
+  display: flex;
+  gap: 0;
+  margin-bottom: 1rem;
+  position: relative;
+}
+.progress-steps::before {
+  content: '';
+  position: absolute;
+  top: 13px; left: 14px; right: 14px;
+  height: 2px;
+  background: #dde3f5;
+  z-index: 0;
+}
+.step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+  z-index: 1;
+}
+.step-dot {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: #e8ecf8;
+  border: 2px solid #dde3f5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #aaa;
+  transition: all 0.3s;
+}
+.step.active .step-dot { background: #0d1b6e; border-color: #0d1b6e; color: #fff; }
+.step.done .step-dot   { background: #1a7f4c; border-color: #1a7f4c; color: #fff; }
+.step-label { font-size: 0.65rem; color: #aaa; text-align: center; font-weight: 500; transition: color 0.3s; }
+.step.active .step-label { color: #0d1b6e; font-weight: 700; }
+.step.done .step-label   { color: #1a7f4c; }
+
+/* Company / filing items */
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border: 1.5px solid #dde3f5;
+  border-radius: 10px;
+  margin-bottom: 0.5rem;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.item:hover    { border-color: #3b5bdb; background: #f0f4ff; }
+.item.selected { border-color: #3b5bdb; background: #eef1ff; }
+
+.item-name { font-size: 0.9rem; font-weight: 600; color: #1a1a2e; }
+.item-meta { font-size: 0.75rem; color: #888; margin-top: 2px; }
+.stock-badge {
+  font-size: 0.75rem;
+  background: #e8ecf8;
+  color: #3b5bdb;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.unlisted-badge {
+  font-size: 0.75rem;
+  background: #f0f0f0;
+  color: #999;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Spinner */
+.spinner {
+  width: 15px; height: 15px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">
+      <svg viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="38" height="38" rx="11" fill="#0d1b6e"/>
+        <path d="M8 28L14 11L20 21L24 15L30 28" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="24" cy="15" r="2.5" fill="#7ee8a2"/>
+      </svg>
+      <h1>DART 보고서 다운로더</h1>
+    </div>
+    <p>금융감독원 DART OpenAPI 기반 사업보고서 PDF 자동 수집</p>
+  </div>
+
+  <!-- API 상태 -->
+  <div class="card" id="card-status">
+    <div class="section-title">API 상태</div>
+    <div class="api-status" id="api-status-area">
+      <span class="badge info">확인 중…</span>
+    </div>
+  </div>
+
+  <!-- 검색 조건 -->
+  <div class="card">
+    <div class="section-title">검색 조건</div>
+    <div class="field">
+      <label>회사명</label>
+      <input type="text" id="company-name" placeholder="예: 삼성전자, 카카오, 현대자동차"
+             onkeydown="if(event.key==='Enter') searchCompanies()">
+    </div>
+    <div class="row">
+      <div class="field">
+        <label>보고서 연도</label>
+        <select id="year"></select>
+      </div>
+      <div class="field">
+        <label>보고서 종류</label>
+        <select id="report-type">
+          <option value="A001">사업보고서</option>
+          <option value="A002">반기보고서</option>
+          <option value="A003">분기보고서</option>
+          <option value="F001">감사보고서</option>
+          <option value="F002">연결감사보고서</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn-primary" id="btn-search" onclick="searchCompanies()">
+      🔍 기업 검색
+    </button>
+  </div>
+
+  <!-- 진행 상황 -->
+  <div class="card hidden" id="card-progress">
+    <div class="section-title">진행 상황</div>
+    <div class="progress-steps">
+      <div class="step" id="step1"><div class="step-dot">1</div><div class="step-label">기업 검색</div></div>
+      <div class="step" id="step2"><div class="step-dot">2</div><div class="step-label">공시 조회</div></div>
+      <div class="step" id="step3"><div class="step-dot">3</div><div class="step-label">다운로드</div></div>
+    </div>
+    <div id="status-msg" class="status-bar info hidden"></div>
+  </div>
+
+  <!-- 기업 목록 -->
+  <div class="card hidden" id="card-companies">
+    <div class="section-title" id="companies-title">기업 선택</div>
+    <div id="company-list"></div>
+  </div>
+
+  <!-- 보고서 목록 -->
+  <div class="card hidden" id="card-reports">
+    <div class="section-title" id="reports-title">보고서 선택</div>
+    <div id="report-list"></div>
+    <button class="btn-download" id="btn-download" onclick="triggerDownload()" disabled>
+      ⬇️ PDF 다운로드
+    </button>
+  </div>
+
+</div>
+
+<script>
+// ── 초기화 ─────────────────────────────────────────────────────────────────
+
+const currentYear = new Date().getFullYear();
+const yearSel = document.getElementById('year');
+for (let y = currentYear; y >= 2000; y--) {
+  const opt = document.createElement('option');
+  opt.value = y;
+  opt.textContent = y + '년';
+  if (y === currentYear - 1) opt.selected = true;
+  yearSel.appendChild(opt);
+}
+
+let selectedCorp = null;
+let selectedReport = null;
+
+async function init() {
+  try {
+    const r = await fetch('/api/status');
+    const data = await r.json();
+    const area = document.getElementById('api-status-area');
+    area.innerHTML = `
+      <span class="badge ${data.dart_ok ? 'ok' : 'err'}">
+        ${data.dart_ok ? '✅' : '❌'} DART API
+      </span>
+      <span class="badge ${data.openai_ok ? 'ok' : 'err'}">
+        ${data.openai_ok ? '✅' : '❌'} OpenAI API
+      </span>`;
+
+    if (!data.dart_ok) {
+      showStatus('.env 파일에 DART_API_KEY를 설정해주세요.', 'error');
+      show('card-progress');
+      document.getElementById('btn-search').disabled = true;
+    }
+  } catch (e) {
+    document.getElementById('api-status-area').innerHTML =
+      '<span class="badge err">❌ 서버 연결 실패 — 서버가 실행 중인지 확인하세요.</span>';
+  }
+}
+init();
+
+// ── 유틸 ──────────────────────────────────────────────────────────────────
+
+function show(id)  { document.getElementById(id)?.classList.remove('hidden'); }
+function hide(id)  { document.getElementById(id)?.classList.add('hidden'); }
+
+function setStep(n, done = false) {
+  for (let i = 1; i <= 3; i++) {
+    const el = document.getElementById('step' + i);
+    el.className = 'step';
+    if (i < n || (i === n && done)) el.classList.add('done');
+    else if (i === n) el.classList.add('active');
+  }
+}
+
+function showStatus(msg, type = 'info', loading = false) {
+  const el = document.getElementById('status-msg');
+  el.className = 'status-bar ' + type;
+  el.classList.remove('hidden');
+  el.innerHTML = (loading ? '<div class="spinner"></div>' : '') + msg;
+}
+
+function hideStatus() {
+  document.getElementById('status-msg').classList.add('hidden');
+}
+
+// ── 1. 기업 검색 ──────────────────────────────────────────────────────────
+
+async function searchCompanies() {
+  const name = document.getElementById('company-name').value.trim();
+  if (!name) { alert('회사명을 입력해주세요.'); return; }
+
+  document.getElementById('btn-search').disabled = true;
+  hide('card-companies');
+  hide('card-reports');
+  selectedCorp = null;
+  selectedReport = null;
+
+  show('card-progress');
+  setStep(1);
+  showStatus('기업 목록을 검색하고 있습니다… (최초 실행 시 약 30초 소요)', 'loading', true);
+
+  try {
+    const r = await fetch('/api/companies', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ company_name: name }),
+    });
+    if (!r.ok) {
+      const err = await r.json().catch(() => ({}));
+      throw new Error(err.detail || `HTTP ${r.status}`);
+    }
+    const data = await r.json();
+    const results = data.results || [];
+
+    if (results.length === 0) {
+      setStep(1);
+      showStatus(`'${name}'에 해당하는 기업을 찾을 수 없습니다.`, 'error');
+    } else {
+      setStep(1, true);
+      hideStatus();
+      renderCompanies(results);
+    }
+  } catch (e) {
+    showStatus('오류: ' + e.message, 'error');
+  }
+  document.getElementById('btn-search').disabled = false;
+}
+
+function renderCompanies(list) {
+  const container = document.getElementById('company-list');
+  container.innerHTML = '';
+  list.forEach(c => {
+    const div = document.createElement('div');
+    div.className = 'item';
+    const badge = c.stock_code
+      ? `<span class="stock-badge">${c.stock_code}</span>`
+      : `<span class="unlisted-badge">비상장</span>`;
+    div.innerHTML = `
+      <div>
+        <div class="item-name">${c.corp_name}</div>
+        <div class="item-meta">기업코드: ${c.corp_code}</div>
+      </div>
+      ${badge}`;
+    div.onclick = () => selectCompany(c, div);
+    container.appendChild(div);
+  });
+
+  document.getElementById('companies-title').textContent =
+    `기업 선택 — ${list.length}개 결과`;
+  show('card-companies');
+}
+
+// ── 2. 보고서 목록 ────────────────────────────────────────────────────────
+
+async function selectCompany(corp, el) {
+  document.querySelectorAll('#company-list .item').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedCorp = corp;
+  selectedReport = null;
+  document.getElementById('btn-download').disabled = true;
+  hide('card-reports');
+
+  setStep(2);
+  showStatus(`${corp.corp_name} 공시 목록을 조회하고 있습니다…`, 'loading', true);
+  show('card-progress');
+
+  const year = parseInt(document.getElementById('year').value);
+  const reportType = document.getElementById('report-type').value;
+
+  try {
+    const r = await fetch('/api/reports', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ corp_code: corp.corp_code, year, report_type: reportType }),
+    });
+    if (!r.ok) {
+      const err = await r.json().catch(() => ({}));
+      throw new Error(err.detail || `HTTP ${r.status}`);
+    }
+    const data = await r.json();
+    const results = data.results || [];
+
+    if (results.length === 0) {
+      setStep(2);
+      showStatus(`${year}년 ${document.getElementById('report-type').options[document.getElementById('report-type').selectedIndex].text}를 찾을 수 없습니다.`, 'warn');
+    } else {
+      setStep(2, true);
+      hideStatus();
+      renderReports(results, corp.corp_name);
+    }
+  } catch (e) {
+    showStatus('오류: ' + e.message, 'error');
+  }
+}
+
+function renderReports(list, corpName) {
+  const container = document.getElementById('report-list');
+  container.innerHTML = '';
+  list.forEach(f => {
+    const div = document.createElement('div');
+    div.className = 'item';
+    div.innerHTML = `
+      <div>
+        <div class="item-name">${f.report_nm}</div>
+        <div class="item-meta">접수일: ${f.rcept_dt} &nbsp;·&nbsp; 접수번호: ${f.rcept_no}</div>
+      </div>`;
+    div.onclick = () => selectReport(f, div);
+    container.appendChild(div);
+  });
+
+  document.getElementById('reports-title').textContent =
+    `보고서 선택 — ${corpName} (${list.length}건)`;
+  show('card-reports');
+
+  // 첫 번째 항목 자동 선택
+  container.firstElementChild?.click();
+}
+
+// ── 3. 다운로드 ──────────────────────────────────────────────────────────
+
+function selectReport(report, el) {
+  document.querySelectorAll('#report-list .item').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedReport = report;
+  document.getElementById('btn-download').disabled = false;
+}
+
+async function triggerDownload() {
+  if (!selectedReport || !selectedCorp) return;
+
+  const btn = document.getElementById('btn-download');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> 다운로드 중…';
+  hide('card-no-pdf');
+
+  setStep(3);
+  showStatus('PDF를 가져오는 중입니다… DART 웹까지 확인하므로 최대 1분 소요됩니다.', 'loading', true);
+  show('card-progress');
+
+  try {
+    const params = new URLSearchParams({
+      corp_name: selectedCorp.corp_name,
+      rcept_dt: selectedReport.rcept_dt,
+    });
+    const r = await fetch(`/api/download/${selectedReport.rcept_no}?${params}`);
+    if (!r.ok) {
+      const err = await r.json().catch(() => ({}));
+      throw new Error(err.detail || `HTTP ${r.status}`);
+    }
+
+    const contentType = r.headers.get('content-type') || '';
+
+    if (contentType.includes('application/json')) {
+      // PDF 없음 → 옵션 카드 표시
+      const data = await r.json();
+      setStep(3);
+      showStatus('이 공시에는 PDF 파일이 없습니다. 아래 옵션을 이용하세요.', 'warn');
+      showNoPdfOptions(data);
+    } else {
+      // PDF 또는 ZIP 다운로드
+      const cd = r.headers.get('Content-Disposition') || '';
+      const blob = await r.blob();
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objUrl;
+      const match = cd.match(/filename\*=UTF-8''(.+)/i);
+      a.download = match ? decodeURIComponent(match[1]) : `report_${selectedReport.rcept_no}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(objUrl);
+      setStep(3, true);
+      showStatus('✅ 다운로드가 완료되었습니다!', 'success');
+    }
+  } catch (e) {
+    setStep(3);
+    showStatus('다운로드 실패: ' + e.message, 'error');
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '⬇️ PDF 다운로드';
+}
+
+function showNoPdfOptions(data) {
+  let card = document.getElementById('card-no-pdf');
+  if (!card) {
+    card = document.createElement('div');
+    card.id = 'card-no-pdf';
+    card.className = 'card';
+    document.querySelector('.container').appendChild(card);
+  }
+  card.innerHTML = `
+    <div class="section-title">📄 PDF 없음 — 대체 옵션</div>
+    <p style="font-size:0.85rem;color:#555;line-height:1.7;margin-bottom:0.75rem">
+      이 공시 원본 파일은 <strong>XML 형식</strong>으로만 제공됩니다.<br>
+      DART 공식 뷰어에서 브라우저 인쇄(Ctrl+P) → PDF로 저장하거나,
+      원본 파일을 다운로드할 수 있습니다.
+    </p>
+    <div class="item" style="cursor:default;margin-bottom:0.5rem">
+      <div>
+        <div class="item-name" style="font-size:0.8rem">포함된 파일</div>
+        <div class="item-meta">${data.files.join(', ')}</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:0.75rem;margin-top:0.75rem">
+      <a href="${data.viewer_url}" target="_blank" style="flex:1;text-decoration:none">
+        <button class="btn-primary" style="margin-top:0">🌐 DART 뷰어에서 보기</button>
+      </a>
+      <button class="btn-primary" onclick="downloadOriginalZip('${data.rcept_no}')"
+              style="flex:1;margin-top:0;background:#475569">📦 원본 파일 다운로드</button>
+    </div>`;
+  card.classList.remove('hidden');
+  card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+async function downloadOriginalZip(rceptNo) {
+  const params = new URLSearchParams({
+    corp_name: selectedCorp?.corp_name || '',
+    rcept_dt: selectedReport?.rcept_dt || '',
+  });
+  const a = document.createElement('a');
+  a.href = `/api/download-zip/${rceptNo}?${params}`;
+  a.download = `${rceptNo}.zip`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+</script>
+</body>
+</html>
